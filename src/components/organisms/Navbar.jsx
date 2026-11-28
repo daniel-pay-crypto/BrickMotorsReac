@@ -1,5 +1,5 @@
 import './Navbar.css';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import Logo from '../atoms/Logo';
 
@@ -10,10 +10,11 @@ export function Navbar({
   onAbrirCarrito = () => {},
 }) {
   const [menuAbierto, setMenuAbierto] = useState(false);
+  const botonMenuRef = useRef(null);
   const navigate = useNavigate();
 
   const toggleMenu = () => {
-    setMenuAbierto(!menuAbierto);
+    setMenuAbierto(abierto => !abierto);
   };
 
   const cerrarMenu = () => {
@@ -25,14 +26,29 @@ export function Navbar({
     navigate('/');
   };
 
+  const manejarTecladoMenu = (event) => {
+    if (event.key === 'Escape' && menuAbierto) {
+      cerrarMenu();
+      botonMenuRef.current?.focus();
+    }
+  };
+
   return (
-    <header className="barra-navegacion">
+    <header className="barra-navegacion" onKeyDown={manejarTecladoMenu}>
       <Logo />
-      <button className="btn-hamburguesa" onClick={toggleMenu} aria-label="Abrir menú">
-        ☰
+      <button
+        ref={botonMenuRef}
+        type="button"
+        className="btn-hamburguesa"
+        onClick={toggleMenu}
+        aria-label={menuAbierto ? 'Cerrar menú' : 'Abrir menú'}
+        aria-expanded={menuAbierto}
+        aria-controls="menu"
+      >
+        <span aria-hidden="true">☰</span>
       </button>
 
-      <nav className={`menu-enlaces ${menuAbierto ? 'activo' : ''}`} id="menu">
+      <nav className={`menu-enlaces ${menuAbierto ? 'activo' : ''}`} id="menu" aria-label="Navegación principal">
         <Link to="/" onClick={cerrarMenu}>Inicio</Link>
         <Link to="/productos" onClick={cerrarMenu}>Productos</Link>
         <Link to="/nosotros" onClick={cerrarMenu}>Nosotros</Link>

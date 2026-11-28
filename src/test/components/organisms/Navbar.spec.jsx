@@ -28,14 +28,35 @@ describe('Navbar Component', () => {
     expect(screen.getByText('Registrarse').getAttribute('href')).toBe('/registro');
   });
 
-  it('abre el menu con la hamburguesa y lo cierra al elegir un enlace', () => {
+  it('comunica el estado del menú y lo cierra al elegir un enlace', () => {
     const { container } = renderNavbar();
     const menu = container.querySelector('#menu');
+    const boton = screen.getByLabelText('Abrir menú');
+    expect(boton.getAttribute('aria-controls')).toBe(menu.id);
+    expect(boton.getAttribute('aria-expanded')).toBe('false');
     expect(menu.classList.contains('activo')).toBe(false);
-    fireEvent.click(screen.getByLabelText('Abrir menú'));
+    fireEvent.click(boton);
+    expect(screen.getByLabelText('Cerrar menú')).toBe(boton);
+    expect(boton.getAttribute('aria-expanded')).toBe('true');
     expect(menu.classList.contains('activo')).toBe(true);
     fireEvent.click(screen.getByText('Blog'));
+    expect(screen.getByLabelText('Abrir menú')).toBe(boton);
+    expect(boton.getAttribute('aria-expanded')).toBe('false');
     expect(menu.classList.contains('activo')).toBe(false);
+  });
+
+  it('cierra con Escape desde un enlace y devuelve el foco al botón', () => {
+    const { container } = renderNavbar();
+    const boton = screen.getByLabelText('Abrir menú');
+    const menu = container.querySelector('#menu');
+    fireEvent.click(boton);
+    const enlace = screen.getByText('Productos');
+    enlace.focus();
+    expect(document.activeElement).toBe(enlace);
+    fireEvent.keyDown(enlace, { key: 'Escape' });
+    expect(boton.getAttribute('aria-expanded')).toBe('false');
+    expect(menu.classList.contains('activo')).toBe(false);
+    expect(document.activeElement).toBe(boton);
   });
 
   it('muestra el saludo y el panel admin para el admin y cierra sesion', () => {
