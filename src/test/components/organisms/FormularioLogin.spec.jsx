@@ -81,4 +81,18 @@ describe('FormularioLogin Component', () => {
     renderFormulario();
     expect(await screen.findByText('Regístrate aquí')).toBeTruthy();
   });
+  it('distingue una caída de red de un rechazo de credenciales', async () => {
+    window.fetch.and.callFake(async () => { throw new TypeError('Failed to fetch'); });
+    renderFormulario();
+    llenar('juan@gmail.com', 'Clave123!');
+    expect(await screen.findByText('No pudimos conectar con la tienda. Intenta de nuevo.')).toBeTruthy();
+    expect(screen.queryByText('Correo o contraseña incorrectos.')).toBeNull();
+  });
+
+  it('explica la indisponibilidad del servidor cuando el proxy devuelve HTML', async () => {
+    window.fetch.and.resolveTo(new Response('<html></html>', { status: 502 }));
+    renderFormulario();
+    llenar('juan@gmail.com', 'Clave123!');
+    expect(await screen.findByText('No pudimos conectar con la tienda. Intenta de nuevo.')).toBeTruthy();
+  });
 });

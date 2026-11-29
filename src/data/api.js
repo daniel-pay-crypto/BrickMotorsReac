@@ -13,7 +13,11 @@ async function solicitar(ruta, metodo, datos) {
   const cuerpo = await respuesta.text();
   let resultado;
   try { resultado = cuerpo ? JSON.parse(cuerpo) : null; }
-  catch { throw new Error('La API devolvió una respuesta inesperada.'); }
+  catch {
+    const error = new Error('La API devolvió una respuesta inesperada.');
+    error.status = respuesta.status;
+    throw error;
+  }
   if (!respuesta.ok) {
     const error = new Error(resultado?.detalle || 'No se pudo completar la operación.');
     error.status = respuesta.status;
@@ -43,7 +47,17 @@ export function renovar() {
 }
 
 export async function ingresar(datos) {
-  const sesion = await solicitar('usuarios/login', 'POST', datos);
+  let sesion;
+  try {
+    sesion = await solicitar('usuarios/login', 'POST', datos);
+  } catch (error) {
+    if (error.status === 401) throw new Error('Correo o contraseña incorrectos.');
+    if (!error.status || error.status >= 500 || error.status === 404 || error.status === 405 || error.status < 400) {
+      throw new Error('No pudimos conectar con la tienda. Intenta de nuevo.');
+    }
+    throw error;
+  }
+  if (!sesion?.usuario || !sesion.token) throw new Error('No pudimos conectar con la tienda. Intenta de nuevo.');
   revision++;
   return actualizar(sesion);
 }
